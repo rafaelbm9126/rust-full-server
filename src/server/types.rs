@@ -1,7 +1,20 @@
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+
+use crate::event::EventBus;
 
 #[derive(Debug, Clone)]
-pub struct ServerState {}
+pub struct ServerState {
+    event: Arc<EventBus>,
+}
+impl ServerState {
+    pub fn new(event: Arc<EventBus>) -> Self {
+        Self { event }
+    }
+    pub fn event(&self) -> &Arc<EventBus> {
+        &self.event
+    }
+}
 
 #[derive(Debug, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
