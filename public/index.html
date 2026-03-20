@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>pwidget — WS test</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f12;
+    --surface: #161a20;
+    --surface-2: #1c2128;
+    --border: #2a2f38;
+    --text: #e2e4e8;
+    --text-muted: #6b7280;
+    --accent: #f97316;
+    --accent-dim: rgba(249, 115, 22, 0.12);
+    --green: #22c55e;
+    --green-dim: rgba(34, 197, 94, 0.12);
+    --red: #ef4444;
+    --red-dim: rgba(239, 68, 68, 0.12);
+    --blue: #3b82f6;
+    --blue-dim: rgba(59, 130, 246, 0.12);
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem;
+  }
+
+  h1 {
+    font-family: var(--mono);
+    font-size: 1.1rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  h1 .rust { color: var(--accent); }
+
+  .container {
+    width: 100%;
+    max-width: 640px;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  /* Status bar */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--red);
+    flex-shrink: 0;
+    transition: background 0.3s;
+  }
+  .status-dot.connected { background: var(--green); box-shadow: 0 0 8px rgba(34,197,94,0.4); }
+  .status-text { color: var(--text-muted); }
+  .status-text.connected { color: var(--green); }
+  .btn-connect {
+    margin-left: auto;
+    padding: 0.4rem 0.9rem;
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid rgba(249,115,22,0.25);
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-connect:hover { background: rgba(249,115,22,0.2); }
+  .btn-connect.disconnect { background: var(--red-dim); color: var(--red); border-color: rgba(239,68,68,0.25); }
+
+  /* Input area */
+  .input-area {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .input-area input {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-area input:focus { border-color: var(--accent); }
+  .input-area input::placeholder { color: var(--text-muted); }
+
+  .btn-send {
+    padding: 0.75rem 1.25rem;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: 10px;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-send:hover { opacity: 0.85; }
+  .btn-send:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* Log */
+  .log-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .log-header {
+    padding: 0.6rem 1rem;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .btn-clear {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    cursor: pointer;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    transition: color 0.15s;
+  }
+  .btn-clear:hover { color: var(--text); }
+
+  .log-body {
+    padding: 0.75rem;
+    max-height: 400px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .log-body::-webkit-scrollbar { width: 4px; }
+  .log-body::-webkit-scrollbar-track { background: transparent; }
+  .log-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .log-entry {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    line-height: 1.5;
+    padding: 0.4rem 0.6rem;
+    border-radius: 6px;
+    display: flex;
+    gap: 0.6rem;
+    animation: fadeIn 0.15s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .log-entry .time {
+    color: var(--text-muted);
+    flex-shrink: 0;
+    font-size: 0.7rem;
+    padding-top: 1px;
+  }
+  .log-entry .body { word-break: break-all; }
+  .log-entry.sent { background: var(--blue-dim); }
+  .log-entry.sent .body { color: var(--blue); }
+  .log-entry.received { background: var(--green-dim); }
+  .log-entry.received .body { color: var(--green); }
+  .log-entry.system { background: var(--accent-dim); }
+  .log-entry.system .body { color: var(--accent); }
+  .log-entry.error { background: var(--red-dim); }
+  .log-entry.error .body { color: var(--red); }
+
+  .empty-state {
+    text-align: center;
+    padding: 2rem;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+
+  /* Quick actions */
+  .quick-actions {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+  .quick-btn {
+    padding: 0.35rem 0.7rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .quick-btn:hover { color: var(--text); border-color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1><span class="rust">pwidget</span> ws tester</h1>
+
+  <div class="status-bar">
+    <div class="status-dot" id="statusDot"></div>
+    <span class="status-text" id="statusText">Disconnected</span>
+    <button class="btn-connect" id="btnConnect" onclick="toggleConnection()">Connect</button>
+  </div>
+
+  <div class="quick-actions">
+    <button class="quick-btn" onclick="sendQuick('hello')">hello</button>
+    <button class="quick-btn" onclick="sendQuick('encrypt this')">encrypt this</button>
+    <button class="quick-btn" onclick="sendQuick('ping')">ping</button>
+    <button class="quick-btn" onclick="sendCustomId()">custom id</button>
+  </div>
+
+  <div class="input-area">
+    <input type="text" id="msgInput" placeholder='Content to send...' onkeydown="if(event.key==='Enter')sendMsg()">
+    <button class="btn-send" id="btnSend" onclick="sendMsg()" disabled>Send</button>
+  </div>
+
+  <div class="log-panel">
+    <div class="log-header">
+      <span>Event log</span>
+      <button class="btn-clear" onclick="clearLog()">clear</button>
+    </div>
+    <div class="log-body" id="logBody">
+      <div class="empty-state">Connect to start testing</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const WS_URL = '/ws';
+
+  let ws = null;
+  let msgCounter = 0;
+
+  const $dot = document.getElementById('statusDot');
+  const $status = document.getElementById('statusText');
+  const $btn = document.getElementById('btnConnect');
+  const $send = document.getElementById('btnSend');
+  const $input = document.getElementById('msgInput');
+  const $log = document.getElementById('logBody');
+
+  function toggleConnection() {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.close();
+    } else {
+      connect();
+    }
+  }
+
+  function connect() {
+    log('system', `Connecting to ${WS_URL}...`);
+    ws = new WebSocket(WS_URL);
+
+    ws.onopen = () => {
+      $dot.classList.add('connected');
+      $status.textContent = 'Connected';
+      $status.classList.add('connected');
+      $btn.textContent = 'Disconnect';
+      $btn.classList.add('disconnect');
+      $send.disabled = false;
+      $input.focus();
+      log('system', 'Connection established');
+    };
+
+    ws.onmessage = (e) => {
+      let display;
+      try {
+        const parsed = JSON.parse(e.data);
+        display = JSON.stringify(parsed, null, 2);
+      } catch {
+        display = e.data;
+      }
+      log('received', display);
+    };
+
+    ws.onclose = (e) => {
+      $dot.classList.remove('connected');
+      $status.textContent = 'Disconnected';
+      $status.classList.remove('connected');
+      $btn.textContent = 'Connect';
+      $btn.classList.remove('disconnect');
+      $send.disabled = true;
+      log('system', `Connection closed (code: ${e.code})`);
+      ws = null;
+    };
+
+    ws.onerror = () => {
+      log('error', 'WebSocket error — is the server running?');
+    };
+  }
+
+  function sendMsg() {
+    const content = $input.value.trim();
+    if (!content || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+    const payload = {
+      type: 'message',
+      id: `msg-${++msgCounter}`,
+      content: content,
+    };
+
+    ws.send(JSON.stringify(payload));
+    log('sent', JSON.stringify(payload, null, 2));
+    $input.value = '';
+    $input.focus();
+  }
+
+  function sendQuick(content) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      log('error', 'Not connected');
+      return;
+    }
+
+    const payload = {
+      type: 'message',
+      id: `msg-${++msgCounter}`,
+      content: content,
+    };
+
+    ws.send(JSON.stringify(payload));
+    log('sent', JSON.stringify(payload, null, 2));
+  }
+
+  function sendCustomId() {
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      log('error', 'Not connected');
+      return;
+    }
+
+    // Enviar dos mensajes con el mismo ID para testear el cache
+    const id = 'fixed-id-cache-test';
+    const payload1 = { type: 'message', id, content: 'first call — should encrypt' };
+    const payload2 = { type: 'message', id, content: 'second call — should hit cache' };
+
+    ws.send(JSON.stringify(payload1));
+    log('sent', `[cache test 1/2] ${JSON.stringify(payload1)}`);
+
+    setTimeout(() => {
+      ws.send(JSON.stringify(payload2));
+      log('sent', `[cache test 2/2] ${JSON.stringify(payload2)}`);
+    }, 300);
+  }
+
+  function log(type, message) {
+    // Remove empty state
+    const empty = $log.querySelector('.empty-state');
+    if (empty) empty.remove();
+
+    const now = new Date();
+    const time = now.toLocaleTimeString('es', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+    const entry = document.createElement('div');
+    entry.className = `log-entry ${type}`;
+
+    const prefix = { sent: '↑ SENT', received: '↓ RECV', system: '● SYS', error: '✕ ERR' }[type] || '';
+
+    entry.innerHTML = `<span class="time">${time}</span><span class="body"><strong>${prefix}</strong>\n${escapeHtml(message)}</span>`;
+    $log.appendChild(entry);
+    $log.scrollTop = $log.scrollHeight;
+  }
+
+  function clearLog() {
+    $log.innerHTML = '<div class="empty-state">Log cleared</div>';
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+</script>
+
+</body>
+</html>
