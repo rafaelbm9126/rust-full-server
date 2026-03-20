@@ -2,10 +2,14 @@ use tokio::sync::broadcast::{Receiver, Sender, channel, error::RecvError};
 
 #[derive(Debug, Clone)]
 pub enum EventData {
+    SaveMessage(String),
     SendMessage(String),
 }
 impl EventData {
-    pub fn new(message: String) -> Self {
+    pub fn new_save(message: String) -> Self {
+        Self::SaveMessage(message)
+    }
+    pub fn new_send(message: String) -> Self {
         Self::SendMessage(message)
     }
 }
@@ -32,9 +36,7 @@ impl EventBus {
         tokio::spawn(async move {
             loop {
                 match rx.recv().await {
-                    Ok(body) => {
-                        println!("{:?}", body);
-                    }
+                    Ok(_body) => {}
                     Err(RecvError::Lagged(n)) => {
                         eprintln!("lagged: {n}");
                     }

@@ -53,7 +53,7 @@ async fn handle_socket(socket: WebSocket, state: ServerState) {
 
         match event {
             ClientEvent::Message { content } => {
-                _ = tx.send(EventBody::new(EventData::SendMessage(content)));
+                _ = tx.send(EventBody::new(EventData::SaveMessage(content)));
             }
         }
     }
@@ -69,6 +69,7 @@ fn send_from_event(tx: Sender<EventBody>, sink: Arc<Mutex<SplitSink<WebSocket, M
                     let msg = ServerEvent::Text { content }.to_string();
                     _ = sink_cp.send(Message::Text(msg.into())).await;
                 }
+                _ => {}
             }
         }
     });

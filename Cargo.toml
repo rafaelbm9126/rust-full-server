@@ -9,3 +9,6 @@ axum = { version = "0.8.8", features = ["ws"] }
 futures = "0.3.32"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = { version = "1.0.149" }
+chrono = "0.4.43"
+rusqlite = { version = "0.37.0", features = ["bundled", "unlock_notify"] }
+uuid = { version = "1.19.0", features = ["v7"] }
